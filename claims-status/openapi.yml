@@ -1,0 +1,310 @@
+openapi: 3.0.3
+info:
+  title: Claims Status API
+  description: |
+    A NestJS API service for managing insurance claims and their status.
+    This service provides endpoints to retrieve claims information, get individual claim details,
+    and generate AI-powered summaries of claim notes using Azure OpenAI.
+  version: 1.0.0
+  contact:
+    name: Claims Status API Support
+    email: support@example.com
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost:3000
+    description: Development server
+  - url: https://claims-status-api.azurecontainerapps.io
+    description: Production server
+
+paths:
+  /claims:
+    get:
+      summary: Get all claims
+      description: Retrieves a list of all insurance claims as an array
+      operationId: getClaims
+      tags:
+        - Claims
+      responses:
+        '200':
+          description: Successfully retrieved all claims
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Claim'
+              example:
+                - id: 101
+                  status: "Processing"
+                  claimant: "Alice Johnson"
+                  policy_id: "P-4932"
+                  amount: 5500.00
+                - id: 102
+                  status: "Approved"
+                  claimant: "Bob Smith"
+                  policy_id: "P-1188"
+                  amount: 1200.50
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /claims/{id}:
+    get:
+      summary: Get claim by ID
+      description: Retrieves a specific insurance claim by its ID
+      operationId: getClaimById
+      tags:
+        - Claims
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The unique identifier of the claim
+          schema:
+            type: integer
+            format: int32
+            example: 101
+      responses:
+        '200':
+          description: Successfully retrieved the claim
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Claim'
+              example:
+                id: 101
+                status: "Processing"
+                claimant: "Alice Johnson"
+                policy_id: "P-4932"
+                amount: 5500.00
+        '404':
+          description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                statusCode: 404
+                message: "Claim ID 999 not found."
+                error: "Not Found"
+        '500':
+          description: Internal server error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+
+  /claims/{id}/summarize:
+    post:
+      summary: Summarize claim notes
+      description: |
+        Generates an AI-powered summary of internal notes for a specific claim using Azure OpenAI.
+        This endpoint processes claim notes and provides both a summary and next step recommendations.
+      operationId: summarizeClaimNotes
+      tags:
+        - Claims
+        - AI Summary
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The unique identifier of the claim to summarize
+          schema:
+            type: integer
+            format: int32
+            example: 101
+      responses:
+        '200':
+          description: Successfully generated claim summary
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ClaimSummary'
+              examples:
+                with_notes:
+                  summary: Summary generated for claim with notes
+                  value:
+                    summary: "The claim process is currently in progress. It began with 'Initial review completed' and the last action was 'Additional documentation requested'. A total of 3 internal review actions have been logged."
+                    nextStepRecommendation: "Review the additional documentation provided and proceed with final assessment."
+                    claim_id: 101
+                without_notes:
+                  summary: Summary for claim without notes
+                  value:
+                    summary: "No internal notes found for claim ID 999."
+                    nextStepRecommendation: "Provide valid notes for summarization."
+                    claim_id: 999
+                    status: "notes_missing"
+        '404':
+          description: Claim not found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+        '500':
+          description: Failed to generate summary due to external service error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Error'
+              example:
+                statusCode: 500
+                message: "Failed to generate summary due to an external service error (OpenAI)."
+                error: "Internal Server Error"
+
+  /claims/health:
+    get:
+      summary: Health check
+      description: Returns the health status of the claims service
+      operationId: getHealth
+      tags:
+        - Health
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthStatus'
+              example:
+                status: "healthy"
+                service: "claim-status-api"
+
+components:
+  schemas:
+    Claim:
+      type: object
+      required:
+        - id
+        - status
+        - claimant
+        - policy_id
+        - amount
+      properties:
+        id:
+          type: integer
+          format: int32
+          description: Unique identifier for the claim
+          example: 101
+        status:
+          type: string
+          description: Current status of the claim
+          enum:
+            - Processing
+            - Approved
+            - Rejected
+            - Submitted
+            - On Hold
+            - Settled
+            - Investigation
+          example: "Processing"
+        claimant:
+          type: string
+          description: Name of the person who filed the claim
+          example: "Alice Johnson"
+        policy_id:
+          type: string
+          description: Associated policy identifier
+          pattern: "^P-[0-9]+$"
+          example: "P-4932"
+        amount:
+          type: number
+          format: float
+          description: Claim amount in dollars
+          minimum: 0
+          example: 5500.00
+
+    ClaimSummary:
+      type: object
+      required:
+        - summary
+        - nextStepRecommendation
+        - claim_id
+      properties:
+        summary:
+          type: string
+          description: AI-generated summary of the claim notes
+          example: "The claim process is currently in progress. It began with 'Initial review completed' and the last action was 'Additional documentation requested'. A total of 3 internal review actions have been logged."
+        nextStepRecommendation:
+          type: string
+          description: AI-generated recommendation for the next step
+          example: "Review the additional documentation provided and proceed with final assessment."
+        claim_id:
+          type: integer
+          format: int32
+          description: The claim ID that was summarized
+          example: 101
+        status:
+          type: string
+          description: Optional status field indicating special conditions
+          enum:
+            - notes_missing
+          example: "notes_missing"
+
+    HealthStatus:
+      type: object
+      required:
+        - status
+        - service
+      properties:
+        status:
+          type: string
+          description: Health status of the service
+          enum:
+            - healthy
+            - unhealthy
+          example: "healthy"
+        service:
+          type: string
+          description: Name of the service
+          example: "claim-status-api"
+
+    Error:
+      type: object
+      required:
+        - statusCode
+        - message
+      properties:
+        statusCode:
+          type: integer
+          format: int32
+          description: HTTP status code
+          example: 404
+        message:
+          type: string
+          description: Error message describing what went wrong
+          example: "Claim ID 999 not found."
+        error:
+          type: string
+          description: Error type or category
+          example: "Not Found"
+
+  examples:
+    ClaimExample:
+      summary: Example claim
+      value:
+        id: 101
+        status: "Processing"
+        claimant: "Alice Johnson"
+        policy_id: "P-4932"
+        amount: 5500.00
+
+    ClaimSummaryExample:
+      summary: Example claim summary
+      value:
+        summary: "The claim process is currently in progress. It began with 'Initial review completed' and the last action was 'Additional documentation requested'. A total of 3 internal review actions have been logged."
+        nextStepRecommendation: "Review the additional documentation provided and proceed with final assessment."
+        claim_id: 101
+
+tags:
+  - name: Claims
+    description: Operations related to insurance claims management
+  - name: AI Summary
+    description: AI-powered summarization operations using Azure OpenAI
+  - name: Health
+    description: Service health and monitoring endpoints

@@ -1,0 +1,51 @@
+{
+    "101": {
+        "id": 101,
+        "status": "Processing",
+        "claimant": "Alice Johnson",
+        "policy_id": "P-4932",
+        "amount": 5500.00
+    },
+    "102": {
+        "id": 102,
+        "status": "Approved",
+        "claimant": "Bob Smith",
+        "policy_id": "P-1188",
+        "amount": 1200.50
+    },
+    "103": {
+        "id": 103,
+        "status": "Rejected",
+        "claimant": "Charlie Davis",
+        "policy_id": "P-0045",
+        "amount": 9800.00
+    },
+    "104": {
+        "id": 104,
+        "status": "Submitted",
+        "claimant": "Diana Prince",
+        "policy_id": "P-7701",
+        "amount": 15000.00
+    },
+    "105": {
+        "id": 105,
+        "status": "On Hold",
+        "claimant": "Clark Kent",
+        "policy_id": "P-0010",
+        "amount": 350.25
+    },
+    "106": {
+        "id": 106,
+        "status": "Settled",
+        "claimant": "Lois Lane",
+        "policy_id": "P-8008",
+        "amount": 72500.00
+    },
+    "107": {
+        "id": 107,
+        "status": "Investigation",
+        "claimant": "Bruce Wayne",
+        "policy_id": "P-9999",
+        "amount": 250000.00
+    }
+}

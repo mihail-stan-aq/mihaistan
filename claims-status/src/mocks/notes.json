@@ -1,0 +1,23 @@
+{
+    "101": [
+        "Received initial claim filing on 2025-10-01.",
+        "Awaiting medical reports. Contacted claimant for further documentation on 2025-10-03.",
+        "Medical reports received. Claim review initiated. Estimated completion: 7 days.",
+        "Investigator requested additional context on the incident report."
+    ],
+    "102": [
+        "Claim filed. Minor damage, clear liability on third party.",
+        "Documentation complete. Reviewer recommended approval due to quick assessment.",
+        "Payment processed and sent to claimant on 2025-09-28."
+    ],
+    "103": [
+        "Initial review indicated claim amount exceeds policy limits for declared items.",
+        "Second-level review confirmed policy exclusion applies to the nature of the damage.",
+        "Claim formally rejected. Notification sent to claimant on 2025-10-10, citing clause 4b."
+    ],
+    "104": [
+        "Claim received and logged in the system.",
+        "Initial automated review passed. Assigned to adjuster 'Jones'.",
+        "Adjuster Jones is currently reviewing all submitted documents and evidence."
+    ]
+}

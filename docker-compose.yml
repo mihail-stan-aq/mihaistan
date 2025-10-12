@@ -1,0 +1,13 @@
+#version: '3.1'
+services:
+  # The Claims Service
+  claims-status:
+    build:
+      context: ./claims-status
+      dockerfile: Dockerfile
+    container_name: claims-status
+    ports:
+      - "3000:3000"
+    restart: always
+    environment:
+      NODE_ENV: development
