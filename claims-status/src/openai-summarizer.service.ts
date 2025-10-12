@@ -12,8 +12,8 @@ export class OpenAISummarizerService {
     
     // Placeholder Azure OpenAI Configuration
     // private readonly openAiHost = this.configService.get<string>('AZURE_OPENAI_HOST') || 'openai-introspect2b-mihai';
-    private readonly AZURE_OPENAI_ENDPOINT = 'https://' + (process.env.AZURE_OPENAI_HOST || 'openai-introspect2b-mihai') + '.openai.azure.com';
-    private readonly AZURE_OPENAI_KEY = process.env.AZURE_OPENAI_KEY; // FTUMsC3oyrJ6jzybWXg1AbpxOmll2JkkJd3NjEwHHqyAEEFMHnOMJQQJ99BJACYeBjFXJ3w3AAABACOGaJY5
+    private readonly AZURE_OPENAI_ENDPOINT = 'https://' + (process.env.AZURE_OPENAI_HOST) + '.openai.azure.com';
+    private readonly AZURE_OPENAI_KEY = process.env.AZURE_OPENAI_KEY;
     private readonly AZURE_OPENAI_DEPLOYMENT_NAME = 'gpt-4.1';
     private readonly API_VERSION = '2025-01-01-preview';
 
