@@ -8,7 +8,6 @@ RESOURCE_GROUP=${RESOURCE_GROUP:-nestjs-dapr-rg}
 LOCATION=${LOCATION:-eastus2}
 ACR_NAME="dapracr24996" # ${ACR_NAME:-dapracr$RANDOM}
 ENVIRONMENT=${ENVIRONMENT:-nestjs-dapr-env}
-REDIS_NAME=${REDIS_NAME:-nestjsdaprredis}
 ORDER_SERVICE_APP=${ORDER_SERVICE_APP:-order-service}
 SHIPPING_SERVICE_APP=${SHIPPING_SERVICE_APP:-shipping-service}
 
@@ -16,7 +15,6 @@ echo "RESOURCE GROUP: $RESOURCE_GROUP"
 echo "LOCATION: $LOCATION"
 echo "ACR_NAME: $ACR_NAME"
 echo "ENVIRONMENT: $ENVIRONMENT"
-echo "REDIS_NAME: $REDIS_NAME"
 echo "ORDER_SERVICE_APP: $ORDER_SERVICE_APP"
 echo "SHIPPING_SERVICE_APP: $SHIPPING_SERVICE_APP"
 
@@ -84,60 +82,8 @@ echo "Log Analytics Primary Key: $WORKSPACE_KEY"
 # Create a Container Apps environment
 az containerapp env create -g "$RESOURCE_GROUP" -n "$ENVIRONMENT" -l "$LOCATION" --logs-workspace-id "$WORKSPACE_ID" --logs-workspace-key "$WORKSPACE_KEY"
 
-REDIS_NAME="dapr-redis-32747" # "dapr-redis-$RANDOM"
-REDIS_SKU="Basic" #"Standard"
-REDIS_SIZE="C1"
 
-# Create the Redis instance
-az redis create \
-  --name $REDIS_NAME \
-  --resource-group $RESOURCE_GROUP \
-  --location $LOCATION \
-  --sku $REDIS_SKU \
-  --vm-size $REDIS_SIZE
-
-# Get the Redis access key 
-# REDIS_KEY=$(az redis list-keys --name $REDIS_NAME --resource-group $RESOURCE_GROUP --query primaryKey --output tsv)
-echo "Retrieving Redis primary key..."
-REDIS_KEY=$(az redis list-keys \
-  --name $REDIS_NAME \
-  --resource-group $RESOURCE_GROUP \
-  --query primaryKey \
-  --output tsv)
-
-# Get Redis hostname (endpoint)
-REDIS_HOSTNAME=$(az redis show \
-  --name $REDIS_NAME \
-  --resource-group $RESOURCE_GROUP \
-  --query hostName \
-  --output tsv)
-
-# # Create the secret in my Container Apps Environment
-# # This command stores my Redis key under the name 'redis-password'
-# echo "Creating secret 'redis-password' in the environment..."
-# az containerapp secret set \
-#   --resource-group $RESOURCE_GROUP \
-#   --name $ENVIRONMENT \
-#   --secrets "redis-password=$REDIS_KEY"
-
-echo "Redis Name: $REDIS_NAME"
-echo "Redis Hostname: $REDIS_HOSTNAME"
-echo "Redis Key: $REDIS_KEY" # vTKdrWWFLRlxd6MG3dRiQhTADd15Ykb0dAzCaCxWssc=
-
-# --- Create Dapr Pub/Sub Component ---
-echo "Creating Dapr pub/sub component 'order-pubsub' for Redis..."
-DAPR_PUBSUB_COMPONENT_NAME="order-pubsub"
-
-az containerapp env dapr-component set \
-  --name $ENVIRONMENT \
-  --resource-group $RESOURCE_GROUP \
-  --dapr-component-name $DAPR_PUBSUB_COMPONENT_NAME \
-  --yaml "./components/dapr-pubsub-component.yaml" \
-#   --component-type "pubsub.redis" \
-#   --version "v1" \
-#   --secret "redis-password=$REDIS_KEY" \
-#   --metadata "redisHost=$REDIS_HOSTNAME:6379" "redisPassword=redis-password" "enableTLS=true"
-
+# Login to ACR
 echo "Logging in to Azure Container Registry..."
 az acr login --name $ACR_NAME --expose-token
 
