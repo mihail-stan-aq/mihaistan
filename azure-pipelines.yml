@@ -1,0 +1,25 @@
+# Starter pipeline
+# Start with a minimal pipeline that you can customize to build and deploy your code.
+# Add steps that build, run tests, deploy, and more:
+# https://aka.ms/yaml
+
+trigger:
+- main
+
+# CHANGED: Use self-hosted agent pool instead of Microsoft-hosted
+pool:
+  name: introspect-2b-pool  # Your self-hosted agent pool name
+
+variables:
+  # CHANGED: Use lab-specific names from your workshop
+  azureSubscription: 'genai-devops-svc-cn-1'
+  webAppName: 'claims-status-service'
+
+steps:
+- script: echo Hello, world!
+  displayName: 'Run a one-line script'
+
+- script: |
+    echo Add other tasks to build, test, and deploy your project.
+    echo See https://aka.ms/yaml
+  displayName: 'Run a multi-line script'
