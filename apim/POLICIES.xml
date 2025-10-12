@@ -1,0 +1,16 @@
+<policies>
+    <inbound>
+        <base />
+        <rate-limit-by-key calls="5" renewal-period="60" counter-key="@(context.Subscription.Id)" />
+        <set-backend-service base-url="https://https://claims-status-service.nicestone-be532051.eastus2.azurecontainerapps.io/" />
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

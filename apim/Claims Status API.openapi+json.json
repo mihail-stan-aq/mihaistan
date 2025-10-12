@@ -1,0 +1,89 @@
+{
+    "openapi": "3.0.1",
+    "info": {
+        "title": "Claims Status API",
+        "version": "1.0"
+    },
+    "servers": [
+        {
+            "url": "https://claims-apim-mihai-dev-003.azure-api.net/claims"
+        }
+    ],
+    "paths": {
+        "/C:/Users/828000/AppData/Local/Programs/Git/{id}": {
+            "get": {
+                "summary": "Get Claim Status",
+                "operationId": "GetClaimStatus",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/C:/Users/828000/AppData/Local/Programs/Git/": {
+            "get": {
+                "summary": "Get All Claims",
+                "operationId": "GetAllClaims",
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                }
+            }
+        },
+        "/C:/Users/828000/AppData/Local/Programs/Git/{id}/summarize": {
+            "post": {
+                "summary": "Summarize Claim Notes (GenAI)",
+                "operationId": "SummarizeClaim",
+                "parameters": [
+                    {
+                        "name": "id",
+                        "in": "path",
+                        "required": true,
+                        "schema": {
+                            "type": "string"
+                        }
+                    }
+                ],
+                "responses": {
+                    "200": {
+                        "description": ""
+                    }
+                }
+            }
+        }
+    },
+    "components": {
+        "securitySchemes": {
+            "apiKeyHeader": {
+                "type": "apiKey",
+                "name": "Ocp-Apim-Subscription-Key",
+                "in": "header"
+            },
+            "apiKeyQuery": {
+                "type": "apiKey",
+                "name": "subscription-key",
+                "in": "query"
+            }
+        }
+    },
+    "security": [
+        {
+            "apiKeyHeader": []
+        },
+        {
+            "apiKeyQuery": []
+        }
+    ]
+}

@@ -1,0 +1,355 @@
+CTS+828000@SVROLP04888 MINGW64 /c/Workspace/CNA L2 - Introspect 2B (main)
+$ ./scripts/deploy.sh
+RESOURCE GROUP: claims-status-rg
+LOCATION: eastus2
+ACR_NAME: intro2bacr678
+ENVIRONMENT: claims-status-env
+CLAIMS_STATUS_APP: claims-status-service
+Install the Azure CLI extension for Container Apps:
+WARNING: Extension 'containerapp' 1.2.0b3 is already installed.
+WARNING: Latest version of 'containerapp' is already installed.
+Register the namespaces
+Create resource group
+Location    Name
+----------  ----------------
+eastus2     claims-status-rg
+Create ACR_NAME: intro2bacr678
+{
+  "adminUserEnabled": false,
+  "anonymousPullEnabled": false,
+  "creationDate": "2025-10-12T13:13:14.801747+00:00",
+  "dataEndpointEnabled": false,
+  "dataEndpointHostNames": [],
+  "encryption": {
+    "keyVaultProperties": null,
+    "status": "disabled"
+  },
+  "id": "/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/resourceGroups/claims-status-rg/providers/Microsoft.ContainerRegistry/registries/intro2bacr678",
+  "identity": null,
+  "location": "eastus2",
+  "loginServer": "intro2bacr678.azurecr.io",
+  "metadataSearch": "Disabled",
+  "name": "intro2bacr678",
+  "networkRuleBypassOptions": "AzureServices",
+  "networkRuleSet": null,
+  "policies": {
+    "azureAdAuthenticationAsArmPolicy": {
+      "status": "enabled"
+    },
+    "exportPolicy": {
+      "status": "enabled"
+    },
+    "quarantinePolicy": {
+      "status": "disabled"
+    },
+    "retentionPolicy": {
+      "days": 7,
+      "lastUpdatedTime": "2025-10-12T13:17:03.897932+00:00",
+      "status": "disabled"
+    },
+    "softDeletePolicy": {
+      "lastUpdatedTime": "2025-10-12T13:17:03.897987+00:00",
+      "retentionDays": 7,
+      "status": "disabled"
+    },
+    "trustPolicy": {
+      "status": "disabled",
+      "type": "Notary"
+    }
+  },
+  "privateEndpointConnections": [],
+  "provisioningState": "Succeeded",
+  "publicNetworkAccess": "Enabled",
+  "resourceGroup": "claims-status-rg",
+  "sku": {
+    "name": "Basic",
+    "tier": "Basic"
+  },
+  "status": null,
+  "systemData": {
+    "createdAt": "2025-10-12T13:13:14.801747+00:00",
+    "createdBy": "C04_1746708345343@npstackroute.onmicrosoft.com",
+    "createdByType": "User",
+    "lastModifiedAt": "2025-10-12T13:17:03.536027+00:00",
+    "lastModifiedBy": "C04_1746708345343@npstackroute.onmicrosoft.com",
+    "lastModifiedByType": "User"
+  },
+  "tags": {},
+  "type": "Microsoft.ContainerRegistry/registries",
+  "zoneRedundancy": "Disabled"
+}
+Build and Push the claims-status Image
+WARNING: Packing source code into tar to upload...
+WARNING: Uploading archived source code from 'C:\Users\828000\AppData\Local\Temp\build_archive_70c3994b19e94564a94ea4abb535eb66.tar.gz'...
+WARNING: Sending context (90.913 KiB) to registry: intro2bacr678...
+WARNING: Queued a build with ID: ch1
+WARNING: Waiting for an agent...
+2025/10/12 13:23:16 Downloading source code...
+2025/10/12 13:23:16 Finished downloading source code
+2025/10/12 13:23:17 Using acb_vol_5c7f2611-cb63-4bf7-86af-a10e129ef7ed as the home volume
+2025/10/12 13:23:17 Setting up Docker configuration...
+2025/10/12 13:23:17 Successfully set up Docker configuration
+2025/10/12 13:23:17 Logging in to registry: intro2bacr678.azurecr.io
+2025/10/12 13:23:18 Successfully logged into intro2bacr678.azurecr.io
+2025/10/12 13:23:18 Executing step ID: build. Timeout(sec): 28800, Working directory: '', Network: ''
+2025/10/12 13:23:18 Scanning for dependencies...
+2025/10/12 13:23:18 Successfully scanned dependencies
+2025/10/12 13:23:18 Launching container with name: build
+Sending build context to Docker daemon  417.8kB
+Step 1/14 : FROM node:20-alpine AS build
+20-alpine: Pulling from library/node
+2d35ebdb57d9: Pulling fs layer
+c087321cece4: Pulling fs layer
+f2fbe8556258: Pulling fs layer
+c74c90aa7c87: Pulling fs layer
+c74c90aa7c87: Waiting
+f2fbe8556258: Verifying Checksum
+f2fbe8556258: Download complete
+2d35ebdb57d9: Verifying Checksum
+2d35ebdb57d9: Download complete
+c74c90aa7c87: Verifying Checksum
+c74c90aa7c87: Download complete
+2d35ebdb57d9: Pull complete
+c087321cece4: Verifying Checksum
+c087321cece4: Download complete
+c087321cece4: Pull complete
+f2fbe8556258: Pull complete
+c74c90aa7c87: Pull complete
+Digest: sha256:1ab6fc5a31d515dc7b6b25f6acfda2001821f2c2400252b6cb61044bd9f9ad48
+Status: Downloaded newer image for node:20-alpine
+ ---> 30c8b6e55a5d
+Step 2/14 : WORKDIR /usr/src/app
+ ---> Running in 57606f898537
+Removing intermediate container 57606f898537
+ ---> 507c3389c5e2
+Step 3/14 : COPY package*.json ./
+ ---> 9d4e9279b454
+Step 4/14 : RUN ls
+ ---> Running in 2a39403478a8
+package-lock.json
+package.json
+Removing intermediate container 2a39403478a8
+ ---> 41c810d1a107
+Step 5/14 : RUN npm install
+ ---> Running in d298bc9c9cfd
+npm warn deprecated inflight@1.0.6: This module is not supported, and leaks memory. Do not use it. Check out lru-cache if you want a good and tested way to coalesce async requests by a key value, which is much more comprehensive and powerful.
+npm warn deprecated glob@7.2.3: Glob versions prior to v9 are no longer supported
+
+added 721 packages, and audited 722 packages in 10s
+
+135 packages are looking for funding
+  run `npm fund` for details
+
+found 0 vulnerabilities
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.2
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.2
+npm notice To update run: npm install -g npm@11.6.2
+npm notice
+Removing intermediate container d298bc9c9cfd
+ ---> 3f9f39809860
+Step 6/14 : COPY . .
+ ---> 37c9848b5b94
+Step 7/14 : RUN npm run build
+ ---> Running in 203a7b5ddeba
+
+> claims-status@0.0.1 build
+> nest build
+
+Removing intermediate container 203a7b5ddeba
+ ---> 2348e9c63c2b
+Step 8/14 : FROM node:20-alpine
+20-alpine: Pulling from library/node
+Digest: sha256:1ab6fc5a31d515dc7b6b25f6acfda2001821f2c2400252b6cb61044bd9f9ad48
+Status: Image is up to date for node:20-alpine
+ ---> 30c8b6e55a5d
+Step 9/14 : WORKDIR /usr/src/app
+ ---> Using cache
+ ---> 507c3389c5e2
+Step 10/14 : COPY --from=build /usr/src/app/package*.json ./
+ ---> 456716a14349
+Step 11/14 : COPY --from=build /usr/src/app/node_modules ./node_modules
+ ---> 4536b7b4250f
+Step 12/14 : COPY --from=build /usr/src/app/dist ./dist
+ ---> e0735dc8bf18
+Step 13/14 : EXPOSE 3000
+ ---> Running in 98339d2e1b42
+Removing intermediate container 98339d2e1b42
+ ---> 370e060258de
+Step 14/14 : CMD [ "node", "dist/main.js" ]
+ ---> Running in 087ab01e78b4
+Removing intermediate container 087ab01e78b4
+ ---> 9b79f9ce02de
+Successfully built 9b79f9ce02de
+Successfully tagged intro2bacr678.azurecr.io/claims-status:v1
+2025/10/12 13:24:02 Successfully executed container: build
+2025/10/12 13:24:02 Executing step ID: push. Timeout(sec): 3600, Working directory: '', Network: ''
+2025/10/12 13:24:02 Pushing image: intro2bacr678.azurecr.io/claims-status:v1, attempt 1
+The push refers to repository [intro2bacr678.azurecr.io/claims-status]
+9acfcd789d7d: Preparing
+2bc0253eca9c: Preparing
+34ffbb59a680: Preparing
+ce63bffba7a9: Preparing
+0bcbdaa51a5c: Preparing
+2f7c9e8727d4: Preparing
+ed851c476265: Preparing
+256f393e029f: Preparing
+2f7c9e8727d4: Waiting
+256f393e029f: Waiting
+ed851c476265: Waiting
+ce63bffba7a9: Pushed
+9acfcd789d7d: Pushed
+34ffbb59a680: Pushed
+0bcbdaa51a5c: Pushed
+2f7c9e8727d4: Pushed
+256f393e029f: Pushed
+2bc0253eca9c: Pushed
+ed851c476265: Pushed
+v1: digest: sha256:980780781a6e11d62c38eda71c7828e54ee6018d2947e4b346ff2bdbf83c713e size: 1995
+2025/10/12 13:24:15 Successfully pushed image: intro2bacr678.azurecr.io/claims-status:v1
+2025/10/12 13:24:15 Step ID: build marked as successful (elapsed time in seconds: 44.477161)
+2025/10/12 13:24:15 Populating digests for step ID: build...
+2025/10/12 13:24:16 Successfully populated digests for step ID: build
+2025/10/12 13:24:16 Step ID: push marked as successful (elapsed time in seconds: 13.106101)
+2025/10/12 13:24:16 The following dependencies were found:
+2025/10/12 13:24:16
+- image:
+    registry: intro2bacr678.azurecr.io
+    repository: claims-status
+    tag: v1
+    digest: sha256:980780781a6e11d62c38eda71c7828e54ee6018d2947e4b346ff2bdbf83c713e
+  runtime-dependency:
+    registry: registry.hub.docker.com
+    repository: library/node
+    tag: 20-alpine
+    digest: sha256:1ab6fc5a31d515dc7b6b25f6acfda2001821f2c2400252b6cb61044bd9f9ad48
+  git: {}
+
+
+Run ID: ch1 was successful after 1m1s
+Claims Status Image: intro2bacr678.azurecr.io/claims-status:v1
+Create a Log Analytics workspace and get the workspace ID and primary key
+{
+  "createdDate": "2025-10-12T13:24:25.3622286Z",
+  "customerId": "0dfa8fe7-6699-4027-9541-f3ec0317b1cb",
+  "etag": "\"0700cd72-0000-0200-0000-68ebac150000\"",
+  "features": {
+    "enableLogAccessUsingOnlyResourcePermissions": true
+  },
+  "id": "/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/resourceGroups/claims-status-rg/providers/Microsoft.OperationalInsights/workspaces/claims-workspace",
+  "location": "eastus2",
+  "modifiedDate": "2025-10-12T13:24:37.6034699Z",
+  "name": "claims-workspace",
+  "provisioningState": "Succeeded",
+  "publicNetworkAccessForIngestion": "Enabled",
+  "publicNetworkAccessForQuery": "Enabled",
+  "resourceGroup": "claims-status-rg",
+  "retentionInDays": 30,
+  "sku": {
+    "lastSkuUpdate": "2025-10-12T13:24:25.3622286Z",
+    "name": "PerGB2018"
+  },
+  "type": "Microsoft.OperationalInsights/workspaces",
+  "workspaceCapping": {
+    "dailyQuotaGb": -1.0,
+    "dataIngestionStatus": "RespectQuota",
+    "quotaNextResetTime": "2025-10-13T02:00:00Z"
+  }
+}
+Log Analytics Workspace ID: 0dfa8fe7-6699-4027-9541-f3ec0317b1cb
+Log Analytics Primary Key: 0se3Oii6bjkICS0iiIKxpiWqDd4pdvQtZnbKSSx0Ao5snUh5w9a++w1HavBREuT6zy49+Jlii4KbnaCWVmxjRw==
+WARNING: The behavior of this command has been altered by the following extension: containerapp
+WARNING:
+Container Apps environment created. To deploy a container app, use: az containerapp create --help
+
+{
+  "id": "/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/resourceGroups/claims-status-rg/providers/Microsoft.App/managedEnvironments/claims-status-env",
+  "location": "East US 2",
+  "name": "claims-status-env",
+  "properties": {
+    "appInsightsConfiguration": null,
+    "appLogsConfiguration": {
+      "destination": "log-analytics",
+      "logAnalyticsConfiguration": {
+        "customerId": "0dfa8fe7-6699-4027-9541-f3ec0317b1cb",
+        "dynamicJsonColumns": false,
+        "sharedKey": null
+      }
+    },
+    "availabilityZones": null,
+    "customDomainConfiguration": {
+      "certificateKeyVaultProperties": null,
+      "certificatePassword": null,
+      "certificateValue": null,
+      "customDomainVerificationId": "D15FE9AF1DB722E08E79577D3D45312C61D9AE9989B1F2C317D6280188182C88",
+      "dnsSuffix": null,
+      "expirationDate": null,
+      "subjectName": null,
+      "thumbprint": null
+    },
+    "daprAIConnectionString": null,
+    "daprAIInstrumentationKey": null,
+    "daprConfiguration": {
+      "version": "1.13.6-msft.6"
+    },
+    "defaultDomain": "mangosand-c46f9487.eastus2.azurecontainerapps.io",
+    "diskEncryptionConfiguration": null,
+    "eventStreamEndpoint": "https://eastus2.azurecontainerapps.dev/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/resourceGroups/claims-status-rg/managedEnvironments/claims-status-env/eventstream",
+    "infrastructureResourceGroup": null,
+    "ingressConfiguration": null,
+    "kedaConfiguration": {
+      "version": "2.17.2"
+    },
+    "openTelemetryConfiguration": null,
+    "peerAuthentication": {
+      "mtls": {
+        "enabled": false
+      }
+    },
+    "peerTrafficConfiguration": {
+      "encryption": {
+        "enabled": false
+      }
+    },
+    "provisioningState": "Succeeded",
+    "publicNetworkAccess": "Enabled",
+    "staticIp": "52.232.212.10",
+    "vnetConfiguration": null,
+    "workloadProfiles": [
+      {
+        "enableFips": false,
+        "name": "Consumption",
+        "workloadProfileType": "Consumption"
+      }
+    ],
+    "zoneRedundant": false
+  },
+  "resourceGroup": "claims-status-rg",
+  "systemData": {
+    "createdAt": "2025-10-12T13:25:23.8257569",
+    "createdBy": "C04_1746708345343@npstackroute.onmicrosoft.com",
+    "createdByType": "User",
+    "lastModifiedAt": "2025-10-12T13:25:23.8257569",
+    "lastModifiedBy": "C04_1746708345343@npstackroute.onmicrosoft.com",
+    "lastModifiedByType": "User"
+  },
+  "type": "Microsoft.App/managedEnvironments"
+}
+Created Container Apps environment: claims-status-env
+Logging in to Azure Container Registry...
+WARNING: You can perform manual login using the provided access token below, for example: 'docker login loginServer -u 00000000-0000-0000-0000-000000000000 -p accessToken'
+{
+  "accessToken": "eyJhbGciOiJSUzI1NiIsInR5cCI6IkpXVCIsImtpZCI6Ik1XNTU6UVVCRjo1M1ZSOkVKN1Y6Q1I0NDpUQTJNOlNKTE46MjVUQjpNWEJXOldMVjQ6RUpCVTpUSFRFIn0.eyJqdGkiOiI4NTAzOGMxZi1hN2M3LTQxOTgtOTlmYi05MjNlNmVjZWJiZWQiLCJzdWIiOiJDMDRfMTc0NjcwODM0NTM0M0BucHN0YWNrcm91dGUub25taWNyb3NvZnQuY29tIiwibmJmIjoxNzYwMjc0NzYwLCJleHAiOjE3NjAyODY0NjAsImlhdCI6MTc2MDI3NDc2MCwiaXNzIjoiQXp1cmUgQ29udGFpbmVyIFJlZ2lzdHJ5IiwiYXVkIjoiaW50cm8yYmFjcjY3OC5henVyZWNyLmlvIiwidmVyc2lvbiI6IjEuMCIsInJpZCI6ImYxYzlhMjU5MmJlMDRmMTRiZDRmOGNkZjc5ZDlhZjVlIiwiZ3JhbnRfdHlwZSI6InJlZnJlc2hfdG9rZW4iLCJhcHBpZCI6IjA0YjA3Nzk1LThkZGItNDYxYS1iYmVlLTAyZjllMWJmN2I0NiIsInRlbmFudCI6ImZiNGViZDY1LWI3OGItNDJhNC1iNjRjLTI2ZjU2OTJlM2M3YyIsInBlcm1pc3Npb25zIjp7ImFjdGlvbnMiOlsicmVhZCIsIndyaXRlIiwiZGVsZXRlIiwibWV0YWRhdGEvcmVhZCIsIm1ldGFkYXRhL3dyaXRlIiwiZGVsZXRlZC9yZWFkIiwiZGVsZXRlZC9yZXN0b3JlL2FjdGlvbiJdfSwicm9sZXMiOltdfQ.SOFpOvoXBjiFa7T23-rWe5tI8Iuu7S1fUwa3LSOWm0OUnatsq8_p0Sab6gAXe0n0wxHOYJRAqZfAWay_BlBqlKXqs4P7iwvTqbdwJkybd9_LQBh6XuBDABN0O2MqbPjKy4VfITMCqdPOe9CMZP3Kqg9XMIKReYQKgCR5rqGZ23b6B0hHVaCajtvSRQ4KQ11zAVWZIcE2rZeujscNWbfDmU8JA_5GHj7Ki4K6lmt6-vMaQq38lfzJ5xVF-ncW7CIYEdDdJmRpsZ6ZpiUrCXAZk__SHi325DNAuf_jRXdPzKmgfJ9LXv3LNYuVJ-wUOt5d4TUroMQWX_BkCTLSl1gTLw",
+  "loginServer": "intro2bacr678.azurecr.io"
+}
+Logged in to Azure Container Registry.
+Claims Status Image: intro2bacr678.azurecr.io/claims-status:v1
+Deploying Claims Status container app...
+WARNING: The behavior of this command has been altered by the following extension: containerapp
+WARNING:
+Container app created. Access your app at https://claims-status-service.mangosand-c46f9487.eastus2.azurecontainerapps.io/
+
+claims-status-service.mangosand-c46f9487.eastus2.azurecontainerapps.io
+Checking the subscriber logs:
+    az containerapp logs show -n claims-status-service  -g claims-status-rg --follow --type console
+

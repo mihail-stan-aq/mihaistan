@@ -1,19 +1,19 @@
 import { Injectable, Logger, LoggerService, Inject } from '@nestjs/common';
-// import { ConfigService } from '@nestjs/config';
+import { ConfigService } from '@nestjs/config';
 import axios from 'axios';
 
 @Injectable()
 export class OpenAISummarizerService {
-    // constructor(
-    //     private readonly configService: ConfigService,
+    constructor(
+        private readonly configService: ConfigService,
     //     @Inject(Logger)
     //     private logger: LoggerService,
-    // ) {}
+    ) {}
     
     // Placeholder Azure OpenAI Configuration
-    // private readonly openAiHost = this.configService.get<string>('AZURE_OPENAI_HOST') || 'openai-introspect2b-mihai';
-    private readonly AZURE_OPENAI_ENDPOINT = 'https://' + (process.env.AZURE_OPENAI_HOST) + '.openai.azure.com';
-    private readonly AZURE_OPENAI_KEY = process.env.AZURE_OPENAI_KEY;
+    private AZURE_OPENAI_HOST; //  = process.env.AZURE_OPENAI_HOST;
+    private AZURE_OPENAI_ENDPOINT; // = 'https://' + (process.env.AZURE_OPENAI_HOST) + '.openai.azure.com';
+    private AZURE_OPENAI_KEY; // = process.env.AZURE_OPENAI_KEY;
     private readonly AZURE_OPENAI_DEPLOYMENT_NAME = 'gpt-4.1';
     private readonly API_VERSION = '2025-01-01-preview';
 
@@ -29,6 +29,19 @@ export class OpenAISummarizerService {
             console.log("These are the notes in one text:\n", prompt);
         }
 
+        this.AZURE_OPENAI_HOST = this.configService.get<string>('AZURE_OPENAI_HOST') || 'openai-introspect2b-claims'; 
+        this.AZURE_OPENAI_ENDPOINT = 'https://' + this.AZURE_OPENAI_HOST + '.openai.azure.com';
+        this.AZURE_OPENAI_KEY = this.configService.get<string>('AZURE_OPENAI_KEY');
+        console.log("Using Azure OpenAI Endpoint:", this.AZURE_OPENAI_ENDPOINT);
+        console.log("Using Azure OpenAI Key: ....", (this.AZURE_OPENAI_KEY || '').slice(-5));
+
+        if (!this.AZURE_OPENAI_HOST || this.AZURE_OPENAI_HOST?.length === 0) {
+            throw new Error("Azure OpenAI Host is not set. Please configure AZURE_OPENAI_HOST environment variable.");
+        }
+        if (!this.AZURE_OPENAI_KEY || this.AZURE_OPENAI_KEY?.length === 0) {
+            throw new Error("Azure OpenAI Key is not set. Please configure AZURE_OPENAI_KEY environment variable.");
+        }
+    
         // Azure OpenAI Chat Completions URL
         const url = `${this.AZURE_OPENAI_ENDPOINT}/openai/deployments/${this.AZURE_OPENAI_DEPLOYMENT_NAME}/chat/completions?api-version=${this.API_VERSION}`;
 

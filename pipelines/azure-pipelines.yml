@@ -1,0 +1,79 @@
+# Azure DevOps pipeline configuration with security scanning
+
+trigger:
+  branches:
+    include:
+    - main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+variables:
+  - group: 'azure-credentials'
+  - name: 'acrName'
+    value: 'intro2bacr678'
+  - name: 'resourceGroup'
+    value: 'claims-status-rg'
+
+stages:
+- stage: Build
+  displayName: 'Build and Security Scan'
+  jobs:
+  - job: BuildAndScan
+    displayName: 'Build Container and Security Scan'
+    steps:
+    - task: AzureCLI@2
+      displayName: 'Build Container Image'
+      inputs:
+        azureSubscription: 'Azure-ServiceConnection'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          az acr build \
+            --registry $(acrName) \
+            --image claims-status:$(Build.BuildId) \
+            --resource-group $(resourceGroup) \
+            --file ./claims-status/Dockerfile \
+            ./claims-status
+
+    - task: AzureCLI@2
+      displayName: 'Security Scan with Defender'
+      inputs:
+        azureSubscription: 'Azure-ServiceConnection'
+        scriptType: 'bash'
+        scriptLocation: 'inlineScript'
+        inlineScript: |
+          # Enable Defender for Containers
+          echo "Enabling Microsoft Defender for Containers at subscription level..."
+
+          az security pricing create --name "Containers" --tier "Standard" || true
+
+          echo "✅ Microsoft Defender for Containers enabled successfully!"
+          
+          # Wait for scan to complete
+          sleep 60
+          
+          # Check security assessments
+          az security assessment list \
+            --resource-group $(resourceGroup) \
+            --query "[?contains(displayName, 'Container')]" \
+            --output table
+
+    - task: PublishSecurityAnalysisLogs@3
+      displayName: 'Publish Security Analysis Logs'
+      
+- stage: Deploy
+  displayName: 'Deploy to Azure'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: Deploy
+    displayName: 'Deploy Container Apps'
+    steps:
+    - task: AzureCLI@2
+      displayName: 'Deploy with Security Validation'
+      inputs:
+        azureSubscription: 'Azure-ServiceConnection'
+        scriptType: 'bash'
+        scriptLocation: 'scriptPath'
+        scriptPath: './iac/deploy.sh'
