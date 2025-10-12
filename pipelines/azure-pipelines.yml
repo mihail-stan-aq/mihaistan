@@ -10,11 +10,11 @@ pool:
   name: introspect-2b-pool  # Your self-hosted agent pool name
 
 variables:
+  - group: 'azure-credentials'
   - name: azureSubscription
     value: 'genai-devops-svc-cn-1'
   - name: webAppName
     value: 'claims-status-service'
-  - group: 'azure-credentials'
   - name: acrName
     value: 'intro2bacr678'
   - name: resourceGroup
