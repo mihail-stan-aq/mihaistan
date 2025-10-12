@@ -103,7 +103,7 @@ echo "Claims Status Image: $CLAIMS_STATUS_IMAGE"
 #   --query "properties.configuration.ingress.fqdn" \
 #   --output tsv)
 
-  # --secret-env-vars "AZURE_OPENAI_KEY=AUpNAYE4yagd6jr4ASWUTpwCmTBylqhtGdD7D978M2stE9ay0LM9JQQJ99BJACYeBjFXJ3w3AAABACOGFuVR" \
+  # --secret-env-vars "AZURE_OPENAI_KEY=...." \
 
 CLAIMS_BACKEND_URL='https://claims-status-service.nicestone-be532051.eastus2.azurecontainerapps.io/'
 
