@@ -5,13 +5,20 @@ trigger:
     include:
     - main
 
+# CHANGED: Use self-hosted agent pool instead of Microsoft-hosted
 pool:
-  vmImage: 'ubuntu-latest'
+  name: introspect-2b-pool  # Your self-hosted agent pool name
 
 variables:
+  - name: azureSubscription
+    value: 'genai-devops-svc-cn-1'
+  - name: webAppName
+    value: 'claims-status-service'
   - group: 'azure-credentials'
-  - name: 'acrName'
+  - name: acrName
     value: 'intro2bacr678'
+  - name: resourceGroup
+    value: 'claims-status-rg'
   - name: 'resourceGroup'
     value: 'claims-status-rg'
 
