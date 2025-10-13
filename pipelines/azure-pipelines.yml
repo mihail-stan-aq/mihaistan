@@ -1,5 +1,13 @@
 # Azure DevOps pipeline configuration with security scanning
 
+# GitHub repository configuration
+resources:
+  repositories:
+  - repository: self
+    type: github
+    endpoint: mihail-stan-aq  # Your existing GitHub service connection
+    name: mihail-stan-aq/introspect2b
+
 trigger:
   branches:
     include:
@@ -10,17 +18,13 @@ pool:
   name: introspect-2b-pool  # Your self-hosted agent pool name
 
 variables:
-  - group: 'azure-credentials'
-  - name: azureSubscription
-    value: 'genai-devops-svc-cn-1'
-  - name: webAppName
-    value: 'claims-status-service'
-  - name: acrName
-    value: 'intro2bacr678'
-  - name: resourceGroup
-    value: 'claims-status-rg'
-  - name: 'resourceGroup'
-    value: 'claims-status-rg'
+  azureSubscription: 'azure-subscription'
+  webAppName: 'claims-status-service'
+  acrName: 'intro2bacr678'
+  resourceGroup: 'claims-status-rg'
+  # Add security and compliance variables
+  enableSecurityScanning: true
+  securityScanTimeout: '300'  # 5 minutes timeout for security scans
 
 stages:
 - stage: Build
@@ -32,7 +36,7 @@ stages:
     - task: AzureCLI@2
       displayName: 'Build Container Image'
       inputs:
-        azureSubscription: 'Azure-ServiceConnection'
+        azureSubscription: '$(azureSubscription)'
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
@@ -46,7 +50,7 @@ stages:
     - task: AzureCLI@2
       displayName: 'Security Scan with Defender'
       inputs:
-        azureSubscription: 'Azure-ServiceConnection'
+        azureSubscription: '$(azureSubscription)'
         scriptType: 'bash'
         scriptLocation: 'inlineScript'
         inlineScript: |
@@ -66,8 +70,8 @@ stages:
             --query "[?contains(displayName, 'Container')]" \
             --output table
 
-    - task: PublishSecurityAnalysisLogs@3
-      displayName: 'Publish Security Analysis Logs'
+    # - task: PublishSecurityAnalysisLogs@3
+    #   displayName: 'Publish Security Analysis Logs'
       
 - stage: Deploy
   displayName: 'Deploy to Azure'
@@ -80,7 +84,7 @@ stages:
     - task: AzureCLI@2
       displayName: 'Deploy with Security Validation'
       inputs:
-        azureSubscription: 'Azure-ServiceConnection'
+        azureSubscription: '$(azureSubscription)'
         scriptType: 'bash'
         scriptLocation: 'scriptPath'
         scriptPath: './iac/deploy.sh'
