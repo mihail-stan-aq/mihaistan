@@ -43,12 +43,35 @@ stages:
         scriptType: 'ps'
         scriptLocation: 'inlineScript'
         inlineScript: |
+          echo "=== BUILDING CONTAINER IMAGE ==="
+          echo "Subscription: $(az account show --query name -o tsv)"
+          echo "Resource Group: $(resourceGroup)"
+          echo "ACR Name: $(acrName)"
+          
+          # Verify ACR exists and is accessible
+          echo "Verifying ACR access..."
+          az acr show --name $(acrName) --resource-group $(resourceGroup) --query name -o tsv
+          
+          # Build image with GitHub commit information
+          BUILD_TAG=$(Build.BuildId)
+          COMMIT_SHA=$(echo "$(Build.SourceVersion)" | cut -c1-8)
+          
+          echo "Building image with tags:"
+          echo "  - claims-status:$BUILD_TAG"
+          echo "  - claims-status:$COMMIT_SHA"
+          echo "  - claims-status:latest"
+
           az acr build \
             --registry $(acrName) \
-            --image claims-status:$(Build.BuildId) \
+            --image claims-status:$BUILD_TAG \
+            --image claims-status:$COMMIT_SHA \
+            --image claims-status:latest \
             --resource-group $(resourceGroup) \
             --file ./claims-status/Dockerfile \
+            --build-arg BUILD_ID=$BUILD_TAG \
             ./claims-status
+
+          echo "✅ Container image built and pushed to ACR successfully."
 
     - task: AzureCLI@2
       displayName: 'Security Scan with Defender'
@@ -65,13 +88,47 @@ stages:
           echo "✅ Microsoft Defender for Containers enabled successfully!"
           
           # Wait for scan to complete
-          sleep 60
-          
+          echo "Waiting for security scan to complete..."
+          sleep 120
+
           # Check security assessments
-          az security assessment list \
+          echo "Checking security assessments..."
+          ASSESSMENTS=$(az security assessment list \
             --resource-group $(resourceGroup) \
-            --query "[?contains(displayName, 'Container')]" \
-            --output table
+            --query "[?contains(displayName, 'Container') || contains(displayName, 'Vulnerability')]" \
+            --output json 2>/dev/null || echo "[]")
+          
+          echo "Security assessments found: $(echo "$ASSESSMENTS" | jq length 2>/dev/null || echo "0")"
+          
+          # Analyze results if jq is available
+          if command -v jq >/dev/null 2>&1 && [[ $(echo "$ASSESSMENTS" | jq length) -gt 0 ]]; then
+            CRITICAL_COUNT=$(echo "$ASSESSMENTS" | jq '[.[] | select(.status.severity == "Critical")] | length')
+            HIGH_COUNT=$(echo "$ASSESSMENTS" | jq '[.[] | select(.status.severity == "High")] | length')
+            
+            echo "=== SECURITY SCAN RESULTS ==="
+            echo "Critical vulnerabilities: $CRITICAL_COUNT"
+            echo "High severity vulnerabilities: $HIGH_COUNT"
+            
+            # Security gate
+            if [[ $CRITICAL_COUNT -gt 0 ]]; then
+              echo "SECURITY GATE FAILED: Critical vulnerabilities detected!"
+              echo "##vso[task.logissue type=error]Critical security vulnerabilities found"
+              exit 1
+            elif [[ $HIGH_COUNT -gt 10 ]]; then
+              echo "WARNING: High number of security vulnerabilities!"
+              echo "##vso[task.logissue type=warning]Consider addressing security vulnerabilities"
+            else
+              echo "Security scan passed!"
+            fi
+          else
+            echo "Security scan completed. Manual review may be required."
+          fi
+          
+          # # Check security assessments
+          # az security assessment list \
+          #   --resource-group $(resourceGroup) \
+          #   --query "[?contains(displayName, 'Container')]" \
+          #   --output table
 
     # - task: PublishSecurityAnalysisLogs@3
     #   displayName: 'Publish Security Analysis Logs'
@@ -91,6 +148,11 @@ stages:
         scriptType: 'ps'
         scriptLocation: 'scriptPath'
         inlineScript: |
+          # Verify image exists
+          BUILD_TAG=$(Build.BuildId)
+          echo "Verifying image: claims-status:$BUILD_TAG"
+          az acr repository show --name $(acrName) --image claims-status:$BUILD_TAG --query name -o tsv
+
           echo "Deploying Claims Status container app..."
 
           # Set the image variable using the build ID and ACR name
