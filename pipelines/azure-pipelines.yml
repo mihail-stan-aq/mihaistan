@@ -22,6 +22,9 @@ variables:
   webAppName: 'claims-status-service'
   acrName: 'intro2bacr678'
   resourceGroup: 'claims-status-rg'
+  environment: 'claims-status-env'
+  claimsStatusApp: 'claims-status-service'
+  azureOpenAIHost: 'openai-introspect2b-claims2'
   # Add security and compliance variables
   enableSecurityScanning: true
   securityScanTimeout: '300'  # 5 minutes timeout for security scans
@@ -72,7 +75,46 @@ stages:
 
     # - task: PublishSecurityAnalysisLogs@3
     #   displayName: 'Publish Security Analysis Logs'
-      
+
+- stage: Deploy
+  displayName: 'Deploy to Azure'
+  dependsOn: Build
+  condition: succeeded()
+  jobs:
+  - job: Deploy
+    displayName: 'Deploy Container Apps'
+    steps:
+    - task: AzureCLI@2
+      displayName: 'Deploy with Security Validation'
+      inputs:
+        azureSubscription: '$(azureSubscription)'
+        scriptType: 'ps'
+        scriptLocation: 'scriptPath'
+        inlineScript: |
+          echo "Deploying Claims Status container app..."
+
+          # Set the image variable using the build ID and ACR name
+          $claimsStatusImage = "$(acrName).azurecr.io/claims-status:$(Build.BuildId)"
+          echo "Claims Status Image: $claimsStatusImage"
+
+          claimsBackendUrl=$(az containerapp create \
+            --name $claimsStatusApp \
+            --resource-group $resourceGroup \
+            --environment $environment \
+            --image $claimsStatusImage \
+            --target-port 3000 \
+            --registry-server $acrName.azurecr.io \
+            --env-vars "AZURE_OPENAI_HOST=$azureOpenAIHost" \
+            --ingress external \
+            --min-replicas 1 \
+            --query "properties.configuration.ingress.fqdn" \
+            --output tsv)
+
+          echo "Claims Status FQDN: https://$claimsBackendUrl"
+
+          echo "Checking the subscriber logs:"
+          echo "    az containerapp logs show -n $claimsStatusApp  -g $resourceGroup --follow --type console"
+
 # - stage: Deploy
 #   displayName: 'Deploy to Azure'
 #   dependsOn: Build
@@ -87,4 +129,6 @@ stages:
 #         azureSubscription: '$(azureSubscription)'
 #         scriptType: 'ps'
 #         scriptLocation: 'scriptPath'
-#         scriptPath: './iac/deploy.sh'
+#         scriptPath: './iac/container-app-deploy.sh'
+
+        
