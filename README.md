@@ -10,22 +10,38 @@
 
 ## Project structure:
 ```
-   order-service/       # NestJs service
-   shipping-service/    # NestJs service
-   components/
-      dapr-pubsub-component.yaml
-      redis-pubsub.yml  # Redis PubSub
-      config-tracing.yaml # ZipKin config for distributed tracing
-      resiliency.yaml   # Retry forever and circuit breaker
-   scripts/
+   claims-status/       # NestJs service
+      src/
+         mocks/
+            claims.json
+            notes.json
+         claims.controller.ts
+         claims.module.ts
+         claims.service.ts
+         main.ts
+         openai-summarizer.service.ts
+      Dockerfile
+      openapi.yml
+      package-lock.json
+      package.json
+      tsconfig.build.json
+      tsconfig.json
+   iac/
       deploy.sh         # build, push & deploy script
+   apim/
+      Claims Status API.openapi+json.json
+      POLICIES.xml
+      Screenshot 2025-10-13 015117.png
+      Screenshot 2025-10-13 015216.png
+   pipelines/
+      azure-pipelines.yml
+   screenshoots/
+      ...
    docker-compose.yml   # For running the containers Locally 
-   package-lock.json
-   package.json
    README.md
 ```
 
-## 1. Steps to Run project in Cloud with ACA Dapr components 
+## 1. Steps to Run project in Cloud 
 
 Login to Azure 
 ```bash
@@ -34,22 +50,51 @@ az login
 
 Run the deploy script
 ```bash
-bash script/deploy.sh
+bash iac/deploy.sh
 ```
 
 ### Results from the deployment run
-Container app created. Access your app at https://order-service.proudforest-90804308.eastus2.azurecontainerapps.io/
+Container app created. Access your app at https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io
 
-Container app created. Access your app at https://shipping-service.internal.proudforest-90804308.eastus2.azurecontainerapps.io/
 
-**Checking the subscriber logs:**
+**Checking the logs:**
 ```
-    az containerapp logs show -g nestjs-dapr-rg -n shipping-service --follow --type console
+   az containerapp logs show -g claims-status-rg -n claims-status-service --follow --type console
 ```
+
+**Result:**
+```
+{"TimeStamp": "2025-10-13T18:02:46.00685", "Log": "Connecting to the container 'claims-status-service'..."}
+{"TimeStamp": "2025-10-13T18:02:46.09424", "Log": "Successfully Connected to container: 'claims-status-service' [Revision: 'claims-status-service--0000002', Replica: 'claims-status-service--0000002-74d5b786db-s5t54']"}
+{"TimeStamp": "2025-10-13T16:29:49.3186527+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[NestFactory] \u001b[39m\u001b[32mStarting Nest application...\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3186785+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[InstanceLoader] \u001b[39m\u001b[32mConfigHostModule dependencies initialized\u001b[39m\u001b[38;5;3m +9ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3186944+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[InstanceLoader] \u001b[39m\u001b[32mConfigModule dependencies initialized\u001b[39m\u001b[38;5;3m +1ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3186971+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[InstanceLoader] \u001b[39m\u001b[32mClaimsModule dependencies initialized\u001b[39m\u001b[38;5;3m +0ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3186993+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[RoutesResolver] \u001b[39m\u001b[32mClaimsController {/claims}:\u001b[39m\u001b[38;5;3m +3ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3187034+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[RouterExplorer] \u001b[39m\u001b[32mMapped {/claims, GET} route\u001b[39m\u001b[38;5;3m +2ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.318726+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[RouterExplorer] \u001b[39m\u001b[32mMapped {/claims/:id, GET} route\u001b[39m\u001b[38;5;3m +1ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3187298+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[RouterExplorer] \u001b[39m\u001b[32mMapped {/claims/:id/summarize, POST} route\u001b[39m\u001b[38;5;3m +1ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3187324+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[RouterExplorer] \u001b[39m\u001b[32mMapped {/claims/health, GET} route\u001b[39m\u001b[38;5;3m +0ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3187346+00:00", "Log": "F \u001b[32m[Nest] 1  - \u001b[39m10/13/2025, 4:29:48 PM \u001b[32m    LOG\u001b[39m \u001b[38;5;3m[NestApplication] \u001b[39m\u001b[32mNest application successfully started\u001b[39m\u001b[38;5;3m +2ms\u001b[39m"}
+{"TimeStamp": "2025-10-13T16:29:49.3187367+00:00", "Log": "F Nest JS Claims Status Service API is running on http://localhost:3000"}
+```
+
+**Run a GET api call:**
+```
+curl -X GET https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io/claims/101
+```
+
+**Result:**
+```bash
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100    94  100    94    0     0    143      0 --:--:-- --:--:-- --:--:--   145{"id":101,"status":"Processing","claimant":"Alice Johnson","policy_id":"P-4932","amount":5500}
+```
+
 
 **Run a POST api call:**
 ```
-curl -X POST -H "Content-Type: application/json" -d '' http://localhost:3000/claims/101/summarize
+curl -X POST -H "Content-Type: application/json" -d '' https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io/claims/101/summarize
 ```
 
 
@@ -61,7 +106,7 @@ Docker Compose command to build & run the containers:
 $ docker-compose up --build -d
 ```
 
-Test the GET endpoint
+Test the GET endpoint pe claim ID
 ```bash
 $ curl -X GET -d '' http://localhost:3000/claims/101
 ```
@@ -89,7 +134,13 @@ docker rm claims-status
 
 Run the nesjJS Project locally with the ENV variables for the OPEN_AI instance
 ```bash
-AZURE_OPENAI_KEY=FTUMsC3oyrJ6jzybWXg1AbpxOmll2JkkJd3NjEwHHqyAEEFMHnOMJQQJ99BJACYeBjFXJ3w3AAABACOGaJY5 AZURE_OPENAI_HOST=openai-introspect2b-mihai npm run start:dev
+AZURE_OPENAI_KEY=FTUM**********************************JY5 AZURE_OPENAI_HOST=openai-introspect2b-mihai npm run start:dev
+```
+
+Run the Project locally to deploy to Azure
+```bash
+az login
+./iac/deploy.sh
 ```
 
 

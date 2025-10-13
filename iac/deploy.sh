@@ -22,86 +22,84 @@ az extension add --name containerapp --upgrade --allow-preview true
 
 
 
-# # Register the namespaces
-# echo "Register the namespaces"
-# az provider register --namespace Microsoft.App
-# az provider register --namespace Microsoft.OperationalInsights
+# Register the namespaces
+echo "Register the namespaces"
+az provider register --namespace Microsoft.App
+az provider register --namespace Microsoft.OperationalInsights
 
-# # Create resource group
-# echo "Create resource group"
-# az group create -n "$RESOURCE_GROUP" -l "$LOCATION" -o table
+# Create resource group
+echo "Create resource group"
+az group create -n "$RESOURCE_GROUP" -l "$LOCATION" -o table
 
-# echo "Create ACR_NAME: $ACR_NAME"
-# az acr create -n "$ACR_NAME" -g "$RESOURCE_GROUP" --sku Basic
+echo "Create ACR_NAME: $ACR_NAME"
+az acr create -n "$ACR_NAME" -g "$RESOURCE_GROUP" --sku Basic
 
 
-# # Build and Push the claims-status Image
-# echo "Build and Push the claims-status Image"
-# az acr build \
-#   --registry $ACR_NAME \
-#   --image claims-status:v1 \
-#   --resource-group $RESOURCE_GROUP \
-#   --file ./claims-status/Dockerfile \
-#   ./claims-status
-
+# Build and Push the claims-status Image
+echo "Build and Push the claims-status Image"
+az acr build \
+  --registry $ACR_NAME \
+  --image claims-status:v1 \
+  --resource-group $RESOURCE_GROUP \
+  --file ./claims-status/Dockerfile \
+  ./claims-status
 
 
 CLAIMS_STATUS_IMAGE=$ACR_NAME.azurecr.io/claims-status:v1
 echo "Claims Status Image: $CLAIMS_STATUS_IMAGE"
 
 
+# Create a Log Analytics workspace and get the workspace ID and primary key
+echo "Create a Log Analytics workspace and get the workspace ID and primary key"
+LOG_ANALYTICS_NAME=${LOG_ANALYTICS_NAME:-claims-workspace}
 
-# # Create a Log Analytics workspace and get the workspace ID and primary key
-# echo "Create a Log Analytics workspace and get the workspace ID and primary key"
-# LOG_ANALYTICS_NAME=${LOG_ANALYTICS_NAME:-claims-workspace}
+az monitor log-analytics workspace create \
+  --resource-group $RESOURCE_GROUP \
+  --workspace-name $LOG_ANALYTICS_NAME \
+  --location $LOCATION
 
-# az monitor log-analytics workspace create \
-#   --resource-group $RESOURCE_GROUP \
-#   --workspace-name $LOG_ANALYTICS_NAME \
-#   --location $LOCATION
+# Get the workspace ID
+WORKSPACE_ID=$(az monitor log-analytics workspace show \
+  --resource-group $RESOURCE_GROUP \
+  --workspace-name $LOG_ANALYTICS_NAME \
+  --query customerId \
+  --output tsv)
 
-# # Get the workspace ID
-# WORKSPACE_ID=$(az monitor log-analytics workspace show \
-#   --resource-group $RESOURCE_GROUP \
-#   --workspace-name $LOG_ANALYTICS_NAME \
-#   --query customerId \
-#   --output tsv)
+# Get the primary key
+WORKSPACE_KEY=$(az monitor log-analytics workspace get-shared-keys \
+  --resource-group $RESOURCE_GROUP \
+  --workspace-name $LOG_ANALYTICS_NAME \
+  --query primarySharedKey \
+  --output tsv)
 
-# # Get the primary key
-# WORKSPACE_KEY=$(az monitor log-analytics workspace get-shared-keys \
-#   --resource-group $RESOURCE_GROUP \
-#   --workspace-name $LOG_ANALYTICS_NAME \
-#   --query primarySharedKey \
-#   --output tsv)
+echo "Log Analytics Workspace ID: $WORKSPACE_ID"
+echo "Log Analytics Primary Key: $WORKSPACE_KEY"
 
-# echo "Log Analytics Workspace ID: $WORKSPACE_ID"
-# echo "Log Analytics Primary Key: $WORKSPACE_KEY"
+# Create a Container Apps environment
+az containerapp env create -g "$RESOURCE_GROUP" -n "$ENVIRONMENT" -l "$LOCATION" --logs-workspace-id "$WORKSPACE_ID" --logs-workspace-key "$WORKSPACE_KEY"
+echo "Created Container Apps environment: $ENVIRONMENT"
 
-# # Create a Container Apps environment
-# az containerapp env create -g "$RESOURCE_GROUP" -n "$ENVIRONMENT" -l "$LOCATION" --logs-workspace-id "$WORKSPACE_ID" --logs-workspace-key "$WORKSPACE_KEY"
-# echo "Created Container Apps environment: $ENVIRONMENT"
+# Login to ACR
+echo "Logging in to Azure Container Registry..."
+az acr login --name $ACR_NAME --expose-token
+echo "Logged in to Azure Container Registry."
 
-# # Login to ACR
-# echo "Logging in to Azure Container Registry..."
-# az acr login --name $ACR_NAME --expose-token
-# echo "Logged in to Azure Container Registry."
+echo "Claims Status Image: $CLAIMS_STATUS_IMAGE"
 
-# echo "Claims Status Image: $CLAIMS_STATUS_IMAGE"
-
-# # --- Deploy Claims Status ---
-# echo "Deploying Claims Status container app..."
-# CLAIMS_BACKEND_URL=$(az containerapp create \
-#   --name $CLAIMS_STATUS_APP \
-#   --resource-group $RESOURCE_GROUP \
-#   --environment $ENVIRONMENT \
-#   --image $CLAIMS_STATUS_IMAGE \
-#   --target-port 3000 \
-#   --registry-server $ACR_NAME.azurecr.io \
-#   --env-vars "AZURE_OPENAI_HOST=$AZURE_OPENAI_HOST" \
-#   --ingress external \
-#   --min-replicas 1 \
-#   --query "properties.configuration.ingress.fqdn" \
-#   --output tsv)
+# --- Deploy Claims Status ---
+echo "Deploying Claims Status container app..."
+CLAIMS_BACKEND_URL=$(az containerapp create \
+  --name $CLAIMS_STATUS_APP \
+  --resource-group $RESOURCE_GROUP \
+  --environment $ENVIRONMENT \
+  --image $CLAIMS_STATUS_IMAGE \
+  --target-port 3000 \
+  --registry-server $ACR_NAME.azurecr.io \
+  --env-vars "AZURE_OPENAI_HOST=$AZURE_OPENAI_HOST" \
+  --ingress external \
+  --min-replicas 1 \
+  --query "properties.configuration.ingress.fqdn" \
+  --output tsv)
 
   # --secret-env-vars "AZURE_OPENAI_KEY=...." \
   
@@ -225,45 +223,6 @@ az apim api operation create \
 #     --service-name $APIM_NAME \
 #     --api-id $API_NAME \
 #     --xml-content "$CLAIMS_POLICY_XML" 
-
-
-
-
-
-# # Save policy to a temporary file for better handling
-# POLICY_FILE="/tmp/claims-policy-$$.xml"
-# cat > "$POLICY_FILE" <<EOF
-# <policies>
-#     <inbound>
-#         <base />
-#         <!-- Rate Limiting Policy: Limits calls to 5 per 60 seconds, identified by the subscriber's key. -->
-#         <rate-limit-by-key calls="5" renewal-period="60" counter-key="@(context.Subscription.Id)" />
-#         <!-- Route traffic to the Container App FQDN -->
-#         <set-backend-service base-url="https://$CLAIMS_BACKEND_URL" />
-#     </inbound>
-#     <backend>
-#         <base />
-#     </backend>
-#     <outbound>
-#         <base />
-#     </outbound>
-#     <on-error>
-#         <base />
-#     </on-error>
-# </policies>
-# EOF
-
-# # Apply the policy using the correct CLI command
-# az apim api policy create \
-#     --resource-group $APIM_RESOURCE_GROUP \
-#     --service-name $APIM_NAME \
-#     --api-id $API_NAME \
-#     --xml-file "$POLICY_FILE"
-
-# # Clean up temporary file
-# rm "$POLICY_FILE"
-
-
 
 
 
