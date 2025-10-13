@@ -37,7 +37,7 @@ stages:
       displayName: 'Build Container Image'
       inputs:
         azureSubscription: '$(azureSubscription)'
-        scriptType: 'bash'
+        scriptType: 'ps'
         scriptLocation: 'inlineScript'
         inlineScript: |
           az acr build \
@@ -51,7 +51,7 @@ stages:
       displayName: 'Security Scan with Defender'
       inputs:
         azureSubscription: '$(azureSubscription)'
-        scriptType: 'bash'
+        scriptType: 'ps'
         scriptLocation: 'inlineScript'
         inlineScript: |
           # Enable Defender for Containers
@@ -73,18 +73,18 @@ stages:
     # - task: PublishSecurityAnalysisLogs@3
     #   displayName: 'Publish Security Analysis Logs'
       
-- stage: Deploy
-  displayName: 'Deploy to Azure'
-  dependsOn: Build
-  condition: succeeded()
-  jobs:
-  - job: Deploy
-    displayName: 'Deploy Container Apps'
-    steps:
-    - task: AzureCLI@2
-      displayName: 'Deploy with Security Validation'
-      inputs:
-        azureSubscription: '$(azureSubscription)'
-        scriptType: 'bash'
-        scriptLocation: 'scriptPath'
-        scriptPath: './iac/deploy.sh'
+# - stage: Deploy
+#   displayName: 'Deploy to Azure'
+#   dependsOn: Build
+#   condition: succeeded()
+#   jobs:
+#   - job: Deploy
+#     displayName: 'Deploy Container Apps'
+#     steps:
+#     - task: AzureCLI@2
+#       displayName: 'Deploy with Security Validation'
+#       inputs:
+#         azureSubscription: '$(azureSubscription)'
+#         scriptType: 'ps'
+#         scriptLocation: 'scriptPath'
+#         scriptPath: './iac/deploy.sh'
