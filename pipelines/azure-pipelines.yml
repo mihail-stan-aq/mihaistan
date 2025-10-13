@@ -24,7 +24,7 @@ variables:
   resourceGroup: 'claims-status-rg'
   environment: 'claims-status-env'
   claimsStatusApp: 'claims-status-service'
-  azureOpenAIHost: 'openai-introspect2b-claims2'
+  azureOpenAIHost: 'openai-introspect2b-claim2'
   # Add security and compliance variables
   enableSecurityScanning: true
   securityScanTimeout: '300'  # 5 minutes timeout for security scans

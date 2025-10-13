@@ -29,7 +29,7 @@ export class OpenAISummarizerService {
             console.log("These are the notes in one text:\n", prompt);
         }
 
-        this.AZURE_OPENAI_HOST = this.configService.get<string>('AZURE_OPENAI_HOST') || 'openai-introspect2b-claims'; 
+        this.AZURE_OPENAI_HOST = this.configService.get<string>('AZURE_OPENAI_HOST') || 'openai-introspect2b-claim2'; 
         this.AZURE_OPENAI_ENDPOINT = 'https://' + this.AZURE_OPENAI_HOST + '.openai.azure.com';
         this.AZURE_OPENAI_KEY = this.configService.get<string>('AZURE_OPENAI_KEY');
         console.log("Using Azure OpenAI Endpoint:", this.AZURE_OPENAI_ENDPOINT);

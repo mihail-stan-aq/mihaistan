@@ -9,7 +9,7 @@ LOCATION=${LOCATION:-eastus2}
 ACR_NAME="intro2bacr678" # ${ACR_NAME:-dapracr$RANDOM}
 ENVIRONMENT=${ENVIRONMENT:-claims-status-env}
 CLAIMS_STATUS_APP=${CLAIMS_STATUS_APP:-claims-status-service}
-AZURE_OPENAI_HOST=${AZURE_OPENAI_HOST:-openai-introspect2b-claims2}
+AZURE_OPENAI_HOST=${AZURE_OPENAI_HOST:-openai-introspect2b-claim2}
 
 echo "RESOURCE GROUP: $RESOURCE_GROUP"
 echo "LOCATION: $LOCATION"

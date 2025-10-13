@@ -56,6 +56,10 @@ bash iac/deploy.sh
 ### Results from the deployment run
 Container app created. Access your app at https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io
 
+### Please check the Evidence(pictures) from the Screenshots directory
+```
+/screenshots
+```
 
 **Checking the logs:**
 ```
@@ -84,7 +88,7 @@ Container app created. Access your app at https://claims-status-service.icymushr
 curl -X GET https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io/claims/101
 ```
 
-**Result:**
+**Response:**
 ```bash
   % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
                                  Dload  Upload   Total   Spent    Left  Speed
@@ -97,6 +101,12 @@ curl -X GET https://claims-status-service.icymushroom-bdee7661.eastus2.azurecont
 curl -X POST -H "Content-Type: application/json" -d '' https://claims-status-service.icymushroom-bdee7661.eastus2.azurecontainerapps.io/claims/101/summarize
 ```
 
+**Response:**
+```bash
+  % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+                                 Dload  Upload   Total   Spent    Left  Speed
+100   531  100   531    0     0    289      0  0:00:01  0:00:01 --:--:--   290{"summary":"The claim was filed on 2025-10-01 and additional documentation was requested from the claimant on 2025-10-03. Medical reports have been received and the review process has started, with an estimated completion in seven days. An investigator has requested more context regarding the incident report.","nextStepRecommendation":"Provide the requested additional context on the incident report to the investigator to avoid delays, and continue monitoring the claim review progress toward timely completion.","claim_id":101}
+```
 
 
 ## 2. Steps to configure & run LOCALLY with docker-compose.yml
@@ -145,27 +155,130 @@ az login
 
 
 
-## Problems during ACA deployment, where AI helped: 
+## Gen AI assisted taks: 
 
-### 1) Problem
+**Generate Azure DevOps pipeline YAML to be runned by a Self-Hosted Windows Agent**
+**Generate mock claims.json and notes.json datasets containing 7 claims and 4 notes blobs).**
+**Generate APIM policy snippets for throttling & auth. API Management (APIM) need to be in front of the deployed Azure Container Apps**
+**Produce KQL queries for failing requests and high-latency traces. Save a couple of KQL queries for errors/latency**
+
+
+## KQL Queries for Claims Status Container App Monitoring
+
+### 1. FAILING REQUESTS ANALYSIS 
+
+#### Query 1: HTTP 4xx and 5xx Error Requests (Last 24 hours)
 ```
-Code: RequestDisallowedByPolicy
-Message: Resource 'dapr-redis-32746' was disallowed by policy. Policy identifiers: '[{"policyAssignment":{"name":"AzureB2C","id":"/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/providers/Microsoft.Authorization/policyAssignments/3b46d691-4ad0-43f1-863c-89191fa86395"},"policyDefinition":{"name":"AzureB2C_denyHDInsightPolicy","id":"/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/providers/Microsoft.Authorization/policyDefinitions/AzureB2C_denyHDInsightPolicy","version":"1.0.0"},"policySetDefinition":{"name":"AzureB2C","id":"/subscriptions/68674729-bf3f-4318-9737-2752e8d55809/providers/Microsoft.Authorization/policySetDefinitions/AzureB2C","version":"1.0.0"}}]'.
-Target: dapr-redis-32746
-Additional Information:Type: PolicyViolation
+ContainerAppConsoleLogs_CL
+| where TimeGenerated >= ago(24h)
+| where ContainerName_s == "claims-status-service"
+| where Log_s contains "ERROR" or Log_s contains "error" or Log_s matches regex @"HTTP/\d\.\d\"\s+[45]\d\d"
+| extend HttpStatus = extract(@"HTTP/\d\.\d\"\s+(\d+)", 1, Log_s)
+| where isnotempty(HttpStatus) and toint(HttpStatus) >= 400
+| summarize ErrorCount = count(), 
+           UniqueErrors = dcount(Log_s),
+           LatestError = max(TimeGenerated),
+           SampleErrors = make_set(Log_s, 5)
+    by HttpStatus, bin(TimeGenerated, 5m)
+| order by TimeGenerated desc, ErrorCount desc
 ```
 
-**AI response:**
+#### Query 2: Claims API Specific Failures
 ```
-This error message means that an Azure Policy in your subscription is preventing you from creating an Azure Cache for Redis instance. The policy is named AzureB2C_denyHDInsightPolicy, but it's incorrectly configured to also block the Redis resource type.
+ContainerAppConsoleLogs_CL
+| where TimeGenerated >= ago(2h)
+| where ContainerName_s == "claims-status-service"
+| where Log_s contains "/claims" or Log_s contains "ClaimsController" or Log_s contains "claim"
+| where Log_s contains "error" or Log_s contains "failed" or Log_s contains "exception"
+| extend ClaimId = extract(@"claim[sS]?[/\-_]?(\w+)", 1, Log_s)
+| extend Operation = case(
+    Log_s contains "GET", "GetClaim",
+    Log_s contains "POST", "CreateClaim",
+    Log_s contains "PUT", "UpdateClaim",
+    Log_s contains "summarize", "SummarizeClaim",
+    "Unknown"
+)
+| summarize FailureCount = count(),
+           DistinctClaimIds = dcount(ClaimId),
+           SampleFailures = make_set(Log_s, 3)
+    by Operation, bin(TimeGenerated, 10m)
+| order by TimeGenerated desc, FailureCount desc
+```
 
-You cannot bypass an Azure Policy with a CLI command. The definitive solution is to have an Azure administrator for your subscription either:
+### 2. HIGH-LATENCY TRACES ANALYSIS ====
 
-Remove the policy assignment that is blocking the resource.
+#### Query 3: High Response Time Detection (>2 seconds)
+```
+ContainerAppConsoleLogs_CL
+| where TimeGenerated >= ago(6h)
+| where ContainerName_s == "claims-status-service"
+| where Log_s matches regex @"(\d+\.?\d*)ms|(\d+\.?\d*)s"
+| extend ResponseTime_ms = case(
+    Log_s contains "ms", todouble(extract(@"(\d+\.?\d*)ms", 1, Log_s)),
+    Log_s contains "s", todouble(extract(@"(\d+\.?\d*)s", 1, Log_s)) * 1000,
+    0.0
+)
+| where ResponseTime_ms > 2000  // Greater than 2 seconds
+| extend Endpoint = case(
+    Log_s contains "/claims/health", "HealthCheck",
+    Log_s contains "/claims/" and Log_s contains "/summarize", "SummarizeClaim",
+    Log_s contains "/claims/", "GetClaim",
+    Log_s contains "/claims", "GetAllClaims",
+    "Unknown"
+)
+| summarize AvgLatency = avg(ResponseTime_ms),
+           MaxLatency = max(ResponseTime_ms),
+           P95Latency = percentile(ResponseTime_ms, 95),
+           SlowRequestCount = count(),
+           SampleSlowRequests = make_set(Log_s, 3)
+    by Endpoint, bin(TimeGenerated, 15m)
+| where AvgLatency > 1000  // Focus on endpoints with avg >1s
+| order by TimeGenerated desc, AvgLatency desc
+```
 
-Modify the policy definition to exclude Azure Cache for Redis.
+#### Query 4: Database Query Performance Analysis
+```
+ContainerAppConsoleLogs_CL
+| where TimeGenerated >= ago(4h)
+| where ContainerName_s == "claims-status-service"
+| where Log_s contains "query" or Log_s contains "database" or Log_s contains "sql"
+| where Log_s matches regex @"(\d+\.?\d*)ms"
+| extend QueryTime_ms = todouble(extract(@"(\d+\.?\d*)ms", 1, Log_s))
+| extend QueryType = case(
+    Log_s contains "SELECT", "Select",
+    Log_s contains "INSERT", "Insert",
+    Log_s contains "UPDATE", "Update",
+    Log_s contains "DELETE", "Delete",
+    "Unknown"
+)
+| where QueryTime_ms > 500  // Queries taking more than 500ms
+| summarize SlowQueryCount = count(),
+           AvgQueryTime = avg(QueryTime_ms),
+           MaxQueryTime = max(QueryTime_ms),
+           P90QueryTime = percentile(QueryTime_ms, 90)
+    by QueryType, bin(TimeGenerated, 10m)
+| order by TimeGenerated desc, AvgQueryTime desc
+```
 
-If you are unable to get the policy changed, the only workaround is to use a different resource that is not disallowed by the policy. A great alternative is Azure Cosmos DB for Redis, which provides a managed Redis API that Dapr can connect to.
-
-If you would like the updated commands to use Azure Cosmos DB, please let me know.
+#### Query 6: Azure OpenAI Integration Latency
+```
+ContainerAppConsoleLogs_CL
+| where TimeGenerated >= ago(2h)
+| where ContainerName_s == "claims-status-service"
+| where Log_s contains "openai" or Log_s contains "summarize" or Log_s contains "AZURE_OPENAI"
+| where Log_s matches regex @"(\d+\.?\d*)ms|(\d+\.?\d*)s"
+| extend AICallLatency_ms = case(
+    Log_s contains "ms", todouble(extract(@"(\d+\.?\d*)ms", 1, Log_s)),
+    Log_s contains "s", todouble(extract(@"(\d+\.?\d*)s", 1, Log_s)) * 1000,
+    0.0
+)
+| where AICallLatency_ms > 3000  // AI calls taking more than 3 seconds
+| extend ClaimId = extract(@"claim[sS]?[/\-_]?(\w+)", 1, Log_s)
+| summarize SlowAICallCount = count(),
+           AvgAILatency = avg(AICallLatency_ms),
+           MaxAILatency = max(AICallLatency_ms),
+           P95AILatency = percentile(AICallLatency_ms, 95),
+           DistinctClaims = dcount(ClaimId)
+    by bin(TimeGenerated, 20m)
+| order by TimeGenerated desc
 ```
