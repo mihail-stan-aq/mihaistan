@@ -6,11 +6,11 @@
     },
     "servers": [
         {
-            "url": "https://claims-apim-mihai-dev-003.azure-api.net/claims"
+            "url": "https://claims-apim-mihai-dev-001.azure-api.net/claims"
         }
     ],
     "paths": {
-        "/C:/Users/828000/AppData/Local/Programs/Git/{id}": {
+        "/{id}": {
             "get": {
                 "summary": "Get Claim Status",
                 "operationId": "GetClaimStatus",
@@ -31,7 +31,7 @@
                 }
             }
         },
-        "/C:/Users/828000/AppData/Local/Programs/Git/": {
+        "/": {
             "get": {
                 "summary": "Get All Claims",
                 "operationId": "GetAllClaims",
@@ -42,7 +42,7 @@
                 }
             }
         },
-        "/C:/Users/828000/AppData/Local/Programs/Git/{id}/summarize": {
+        "/{id}/summarize": {
             "post": {
                 "summary": "Summarize Claim Notes (GenAI)",
                 "operationId": "SummarizeClaim",

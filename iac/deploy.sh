@@ -9,7 +9,7 @@ LOCATION=${LOCATION:-eastus2}
 ACR_NAME="intro2bacr678" # ${ACR_NAME:-dapracr$RANDOM}
 ENVIRONMENT=${ENVIRONMENT:-claims-status-env}
 CLAIMS_STATUS_APP=${CLAIMS_STATUS_APP:-claims-status-service}
-AZURE_OPENAI_HOST=${AZURE_OPENAI_HOST:-openai-introspect2b-claims1}
+AZURE_OPENAI_HOST=${AZURE_OPENAI_HOST:-openai-introspect2b-claims2}
 
 echo "RESOURCE GROUP: $RESOURCE_GROUP"
 echo "LOCATION: $LOCATION"
@@ -104,6 +104,7 @@ echo "Claims Status Image: $CLAIMS_STATUS_IMAGE"
 #   --output tsv)
 
   # --secret-env-vars "AZURE_OPENAI_KEY=...." \
+  
 
 CLAIMS_BACKEND_URL='https://claims-status-service.nicestone-be532051.eastus2.azurecontainerapps.io/'
 
@@ -113,7 +114,7 @@ echo "Checking the subscriber logs:"
 echo "    az containerapp logs show -n $CLAIMS_STATUS_APP  -g $RESOURCE_GROUP --follow --type console"
 
 # --- APIM Configuration Variables ---
-APIM_NAME="claims-apim-mihai-dev-003"
+APIM_NAME="claims-apim-mihai-dev-001"
 APIM_RESOURCE_GROUP=$RESOURCE_GROUP
 APIM_LOCATION="eastus2"        # Choose your preferred Azure region
 APIM_SKU="Consumption"         # Use Consumption or Developer SKU for cost-effectiveness # Alternative: "Basic", "Consumption", Standard or "Developer"
